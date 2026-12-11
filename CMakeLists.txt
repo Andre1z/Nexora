@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(Nexora LANGUAGES CXX)
+project(Nexora VERSION 1.0.0 LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,7 +27,8 @@ add_executable(Nexora WIN32
     src/main.cpp
     src/AppConfig.cpp
     src/IconCache.cpp
-    src/LauncherUI.cpp)
+    src/LauncherUI.cpp
+    assets/nexora.rc)  # icono e información de versión
 target_compile_definitions(Nexora PRIVATE UNICODE _UNICODE NOMINMAX)
 target_link_libraries(Nexora PRIVATE imgui comdlg32 shell32 ole32 uuid gdi32 user32)
 
