@@ -29,7 +29,7 @@ add_executable(Nexora WIN32
     src/IconCache.cpp
     src/LauncherUI.cpp)
 target_compile_definitions(Nexora PRIVATE UNICODE _UNICODE NOMINMAX)
-target_link_libraries(Nexora PRIVATE imgui comdlg32 shell32 ole32 gdi32 user32)
+target_link_libraries(Nexora PRIVATE imgui comdlg32 shell32 ole32 uuid gdi32 user32)
 
 if(MINGW)
     # Ejecutable autónomo: no necesita las DLL de MinGW al lado.

@@ -44,6 +44,7 @@ private:
     char m_editName[128] = {};
     char m_editPath[512] = {};
     char m_editArgs[256] = {};
+    char m_editIcon[512] = {};
     int m_editCategory = 0;
 
     // Ventana de nueva categoría

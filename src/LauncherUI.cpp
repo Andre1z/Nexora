@@ -342,7 +342,7 @@ void LauncherUI::DrawAppTile(int index, float size)
     // Icono (o la inicial si no tiene)
     const float iconSz = size * 0.42f;
     const ImVec2 ip(pos.x + (size - iconSz) * 0.5f, pos.y + size * 0.15f);
-    if (ID3D11ShaderResourceView* srv = m_icons.Get(app.path))
+    if (ID3D11ShaderResourceView* srv = m_icons.Get(app.icon.empty() ? app.path : app.icon))
     {
         dl->AddImage((ImTextureID)(intptr_t)srv, ip, ip + ImVec2(iconSz, iconSz));
     }
@@ -376,6 +376,7 @@ void LauncherUI::BeginEdit(int index, const std::string& path)
         CopyTo(m_editName, sizeof(m_editName), a.name);
         CopyTo(m_editPath, sizeof(m_editPath), a.path);
         CopyTo(m_editArgs, sizeof(m_editArgs), a.args);
+        CopyTo(m_editIcon, sizeof(m_editIcon), a.icon);
         auto it = std::find(m_config.categories.begin(), m_config.categories.end(), a.category);
         m_editCategory = it == m_config.categories.end() ? 0 : (int)(it - m_config.categories.begin());
     }
@@ -384,6 +385,7 @@ void LauncherUI::BeginEdit(int index, const std::string& path)
         CopyTo(m_editName, sizeof(m_editName), path.empty() ? "" : FileStem(path));
         CopyTo(m_editPath, sizeof(m_editPath), path);
         m_editArgs[0] = '\0';
+        m_editIcon[0] = '\0';
         m_editCategory = std::max(0, m_selected);
     }
     m_openEditor = true;
@@ -431,6 +433,10 @@ void LauncherUI::DrawEditorModal()
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputText("##args", m_editArgs, sizeof(m_editArgs));
 
+    ImGui::TextDisabled("Icono (opcional: .exe o .ico del que sacar el icono)");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::InputText("##icon", m_editIcon, sizeof(m_editIcon));
+
     ImGui::TextDisabled("Categoría");
     ImGui::SetNextItemWidth(-FLT_MIN);
     if (m_editCategory >= (int)m_config.categories.size()) m_editCategory = 0;
@@ -456,7 +462,7 @@ void LauncherUI::DrawEditorModal()
     ImGui::PushStyleColor(ImGuiCol_Button, kAccent);
     if (ImGui::Button("Guardar", ImVec2(bw, 0)) || (valid && ImGui::IsKeyPressed(ImGuiKey_Enter)))
     {
-        AppEntry entry{m_editName, m_editPath, m_editArgs, m_config.categories[m_editCategory]};
+        AppEntry entry{m_editName, m_editPath, m_editArgs, m_config.categories[m_editCategory], m_editIcon};
         if (m_editIndex >= 0 && m_editIndex < (int)m_config.apps.size())
             m_config.apps[m_editIndex] = entry;
         else
@@ -534,7 +540,10 @@ void LauncherUI::Launch(const AppEntry& app)
     const std::wstring file = ResolvePath(Widen(app.path));
     const std::wstring args = ExpandEnv(Widen(app.args));
     const std::filesystem::path p(file);
-    const std::wstring dir = p.has_parent_path() ? p.parent_path().wstring() : L"";
+    // Carpeta de trabajo = la del programa (solo si es un archivo real, no shell: ni steam://)
+    std::error_code ec;
+    const std::wstring dir =
+        std::filesystem::is_regular_file(p, ec) && p.has_parent_path() ? p.parent_path().wstring() : L"";
 
     HINSTANCE r = ShellExecuteW(nullptr, L"open", file.c_str(), args.empty() ? nullptr : args.c_str(),
                                 dir.empty() ? nullptr : dir.c_str(), SW_SHOWNORMAL);
@@ -546,7 +555,14 @@ void LauncherUI::Launch(const AppEntry& app)
 
 void LauncherUI::OpenLocation(const AppEntry& app)
 {
-    const std::wstring file = ResolvePath(Widen(app.path));
+    std::wstring file = ResolvePath(Widen(app.path));
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) file = ResolvePath(Widen(app.icon)); // p. ej. juegos de Steam
+    if (!std::filesystem::exists(file, ec))
+    {
+        SetStatus("\"" + app.name + "\" no es un archivo en disco (app de la Store o enlace)", true);
+        return;
+    }
     const std::wstring params = L"/select,\"" + file + L"\"";
     ShellExecuteW(nullptr, L"open", L"explorer.exe", params.c_str(), nullptr, SW_SHOWNORMAL);
 }

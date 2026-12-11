@@ -50,7 +50,17 @@ bool AppConfig::Load(const std::filesystem::path& file)
         if (bar != std::string::npos)
         {
             app.path = Trim(rest.substr(0, bar));
-            app.args = Trim(rest.substr(bar + 1));
+            std::string tail = rest.substr(bar + 1);
+            size_t bar2 = tail.rfind('|');
+            if (bar2 != std::string::npos)
+            {
+                app.args = Trim(tail.substr(0, bar2));
+                app.icon = Trim(tail.substr(bar2 + 1));
+            }
+            else
+            {
+                app.args = Trim(tail);
+            }
         }
         else
         {
@@ -67,7 +77,7 @@ bool AppConfig::Save(const std::filesystem::path& file) const
     if (!out) return false;
 
     out << "; Nexora - lista de aplicaciones\n"
-           "; Formato:  Nombre = ruta | argumentos (opcional)\n\n";
+           "; Formato:  Nombre = ruta | argumentos | icono   (argumentos e icono opcionales)\n\n";
     for (const auto& cat : categories)
     {
         out << '[' << cat << "]\n";
@@ -75,7 +85,8 @@ bool AppConfig::Save(const std::filesystem::path& file) const
         {
             if (app.category != cat) continue;
             out << app.name << " = " << app.path;
-            if (!app.args.empty()) out << " | " << app.args;
+            if (!app.args.empty() || !app.icon.empty()) out << " | " << app.args;
+            if (!app.icon.empty()) out << " | " << app.icon;
             out << '\n';
         }
         out << '\n';

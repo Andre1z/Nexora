@@ -9,14 +9,16 @@ struct AppEntry
     std::string path;     // Ejecutable, acceso directo, .bat, URL...
     std::string args;     // Argumentos opcionales
     std::string category; // Categoría a la que pertenece
+    std::string icon;     // Opcional: archivo del que sacar el icono (.exe, .ico...)
 };
 
 // Lista de categorías y aplicaciones, guardada en un archivo apps.ini:
 //
 //   [Juegos]
 //   Mi juego = C:\Juegos\juego.exe | --fullscreen
+//   Counter-Strike 2 = steam://rungameid/730 | | C:\...\cs2.exe
 //
-// Todo lo que va tras '|' son argumentos (opcional).
+// Formato: Nombre = ruta | argumentos | icono   (argumentos e icono opcionales).
 class AppConfig
 {
 public:
